@@ -1,0 +1,167 @@
+
+MARATHON MANAGEMENT PLATFORM
+Comprehensive Design Document
+with AI-DLC Workflow  +  Google Antigravity 2.0
+
+
+
+
+1. Executive Summary
+The Marathon Management Platform is a full-lifecycle event operations system built to handle everything from participant registration through certificate delivery. Unlike generic event tools, it delivers an integrated workflow that ties together QR-based volunteer scanning, real-time status progression, automated multi-channel notifications, and PDF certificate generation in one cohesive product.
+Built with React.js on the frontend and FastAPI on the backend, development is driven by the AWS AI-DLC methodology — a structured, human-in-the-loop AI coding workflow that ensures quality at every stage from inception through deployment.
+
+2. AI-DLC + Google Antigravity: The Development Methodology
+
+2.1 Why AI-DLC for This Project
+Structured requirements: AI-DLC forces structured multiple-choice Q&A before any code is written — ensuring the registration form, status flow, and notification rules are unambiguous before sprint work begins
+Human oversight on complex transitions: The state-machine logic (5 status stages, QR-triggered transitions) is high-risk; AI-DLC requires explicit approval at each phase before proceeding
+Extensible security rules: Built-in security extension baseline enforces OWASP Top 10 compliance checks during the Construction phase — critical given PII (emergency contacts, phone numbers) stored in the platform
+Reproducible across team members: Rules are committed to the repo; every developer (and their AI assistant) follows the same workflow and produces consistent artifacts
+Agnostic tooling: Team members can use Antigravity, Cursor, or Amazon Q — AI-DLC rules apply uniformly
+
+2.2 AI-DLC Three-Phase Mapping to This Project
+
+2.3 Setup: AI-DLC with Google Antigravity (Recommended)
+Google Antigravity is the recommended AI coding assistant for this project. Setup takes under 2 minutes:
+
+Step 1: Install Google Antigravity
+
+Step 2: Download AI-DLC rules and install into the project repo
+
+Step 3: Open project in Antigravity and verify rules are loaded
+
+Step 4: Launch your first AI-DLC mission in Antigravity
+
+2.4 Resulting Project Directory Structure with AI-DLC
+
+2.5 AI-DLC Extensions to Enable
+
+
+3. System Overview
+3.1 User Roles
+
+3.2 Participant Status Flow (5-Stage State Machine)
+The core workflow is a deterministic 5-stage state machine. Each transition is triggered by a specific actor and fires automated notifications. AI-DLC Construction phase will enforce that the state machine implementation passes property-based tests covering all invalid transition attempts.
+
+
+
+4. Complete Feature Catalogue
+4.1 Public / Event Landing Page
+Event details: name, date, location, available distances
+FAQ section — collapsible accordion
+Sponsor tier display: Gold, Silver, Platinum with logos
+Prominent Register CTA button
+Responsive layout for mobile and desktop
+
+4.2 Registration
+Form fields: Name, Email, Phone, Role (Participant/Volunteer), Distance, T-shirt size, Emergency contact
+Role selection (Participant vs Volunteer) determines post-registration experience
+Auto-credential generation and email dispatch on form submission
+Duplicate email/phone validation
+
+4.3 Participant Status Page
+5-stage visual progress tracker (stepper component)
+BIB number displayed post Stage 2 (Approved)
+Confirm Participation button active at Stage 2 — triggers Stage 3 transition
+Certificate download button activated at Stage 5
+Real-time status refresh (polling or WebSocket push)
+
+4.4 Organizer Dashboard
+Summary cards: count of participants per status stage
+Registrations table with multi-column filters (status, distance, name, date)
+Inline BIB assignment per participant row
+Finish time entry per row OR bulk CSV upload
+Quick-action buttons: Approve, Assign BIB, Enter Time
+
+4.5 Notification Center
+Automated: Email on every status change; WhatsApp group invite at Stage 3
+Manual broadcast composer: rich text, audience filter (status/distance/role), channel selector (Email / SMS / WhatsApp)
+Notification history log with delivery status per recipient
+Reusable message template management
+
+4.6 Task Management Board
+Kanban-style board: To Do / In Progress / Done
+Pre-defined categories: Sponsors (Gold/Silver/Platinum, swag, hydration), T-Shirt, BIB, Volunteers, Logistics
+Per-task: title, assignee, deadline, checklist items, status
+Drag-and-drop status transitions
+
+4.7 Volunteer Management
+Organizer creates categories and maps volunteers to them
+Assign scanner roles: Registration Desk or Finish Line
+Volunteer dashboard: assigned category, task list, QR Scanner button
+QR scan auto-timestamps and triggers status transition
+Offline scan queue for connectivity edge cases
+
+4.8 BIB & Certificate System
+BIB manually assigned by Organizer — QR code auto-generated per BIB
+Certificate auto-generated at Stage 5: contains Name, BIB, Distance, Finish Time, Event
+PDF download link in email + available on status page
+Certificate template configurable per event
+
+
+5. Technical Architecture
+5.1 Architecture Pattern
+The platform uses a Modular Monolith architecture for the initial build — simpler to develop than microservices while keeping code organized by domain. Each domain module (auth, registration, status, notifications, etc.) is independently testable and extractable later. AI-DLC Construction phase guides component design per module before code generation begins.
+
+5.2 Technology Stack
+
+5.3 Backend Module Structure (FastAPI)
+Each module lives under app/modules/<domain>/ with its own router, service layer, Pydantic schemas, and SQLAlchemy models. AI-DLC generates the component design document for each module before implementation.
+
+
+5.4 Key API Endpoints
+
+5.5 Database Schema (Core Tables)
+
+
+6. Frontend Design (React.js)
+6.1 Screen Inventory
+
+6.2 Frontend Project Structure
+
+6.3 Key Component Notes
+Stepper Component: 5 steps, marks complete/active/pending, shows BIB at Step 2, Confirm button at Step 2, Download at Step 5
+QR Scanner: Use html5-qrcode library — camera-based scanning, must work on mobile browsers; volunteers primarily on phones
+Data Table: TanStack Table v8 for registrations — filtering, sorting, pagination, inline editing for BIB and finish time
+CSV Upload: Validate .csv on frontend (column names, data types) before submit; show error rows clearly before processing
+Route Guards: React Router guards — redirect unauthenticated users; enforce role-based access per route (Participant/Organizer/Volunteer)
+
+
+7. Detailed User Journeys
+7.1 Participant Journey
+
+7.2 Organizer Journey
+Log in to Organizer Dashboard — view summary cards (count per status stage).
+Navigate to Registrations Table; filter by status = "Registered" to review new sign-ups.
+Click "Assign BIB" per participant — system generates QR PNG and sends BIB email automatically.
+Monitor Stage 3 confirmations; use Notification Center to send broadcast reminders to unconfirmed participants.
+On race day, coordinate volunteers via Volunteer Management — verify Registration Desk and Finish Line roles are assigned.
+After the race, enter finish times individually per row or upload a CSV batch file.
+Certificates auto-generated; participants notified. Dashboard updates Stage 5 count in real time.
+Use Task Board throughout pre-event to track logistics: T-shirts, sponsor swag, hydration stations.
+
+7.3 Volunteer Journey
+Register via public registration form — select "Volunteer" as role.
+Organizer assigns volunteer to a category (Registration Desk or Finish Line) in Volunteer Management.
+Volunteer logs in — sees Volunteer Dashboard: assigned category, task checklist, QR Scanner button.
+On event day: tap QR Scanner → device camera activates → scan participant BIB QR.
+System validates QR code, transitions participant to Stage 4 (BIB Collected), auto-timestamps the scan.
+Screen confirms: participant name + new status. Volunteer proceeds to next participant immediately.
+
+
+8. Implementation Phases
+Three phases aligned to AI-DLC's Inception → Construction → Operations flow. Each phase begins with an AI-DLC Inception session (structured Q&A, risk assessment, user story validation) before Construction (component design, code generation, security review) begins.
+
+
+
+
+
+9. Phase 1 Sprint Breakdown
+
+10. Non-Functional Requirements
+
+11. Risks & Mitigations
+
+
+END OF DOCUMENT
+Marathon Management Platform  |  Opstree Solutions  |  AI-DLC + Antigravity  |  v1.0  |  May 2026
