@@ -27,6 +27,24 @@ async def get_certificate(registration_id: int, db: AsyncSession = Depends(get_d
     file_path = os.path.join(CERT_DIR, f"{registration.id}.pdf")
     
     if not os.path.exists(file_path):
-        raise HTTPException(status_code=404, detail="Certificate file not found on disk yet. Try again shortly.")
+        # Fetch user details
+        user_res = await db.execute(select(User).where(User.id == registration.user_id))
+        user = user_res.scalars().first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+            
+        # Dynamically generate certificate on-the-fly to avoid 404s
+        from app.modules.certificates.tasks import generate_certificate_task, format_duration
+        duration_str = format_duration(registration.finish_time)
+        try:
+            generate_certificate_task(
+                registration.id,
+                user.name,
+                registration.bib_number,
+                registration.distance,
+                duration_str
+            )
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Failed to generate certificate: {str(e)}")
         
     return FileResponse(file_path, media_type="application/pdf", filename=f"certificate_{registration.id}.pdf")

@@ -12,6 +12,7 @@ import OrganizerTasks from './pages/organizer/Tasks';
 import OrganizerVolunteers from './pages/organizer/Volunteers';
 import Scanner from './pages/volunteer/Scanner';
 import VolunteerTasks from './pages/volunteer/Tasks';
+import Timing from './pages/volunteer/Timing';
 import { useStore } from './store';
 
 const queryClient = new QueryClient();
@@ -46,6 +47,8 @@ function App() {
           <Route path="/volunteer" element={<Navigate to="/volunteer/tasks" replace />} />
           <Route path="/volunteer/scanner" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><Scanner /></ProtectedRoute>} />
           <Route path="/volunteer/tasks" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><VolunteerTasks /></ProtectedRoute>} />
+          <Route path="/volunteer/registrations" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><OrganizerRegistrations /></ProtectedRoute>} />
+          <Route path="/volunteer/timing" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><Timing /></ProtectedRoute>} />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>

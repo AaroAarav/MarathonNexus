@@ -6,7 +6,7 @@ from app.models import User, Registration, StatusHistory, StatusEnum
 from app.modules.auth.dependencies import get_current_user
 from app.modules.registrations.schemas import RegistrationCreate, RegistrationResponse
 from app.modules.websockets.manager import manager
-from app.modules.notifications.tasks import send_email_task
+from app.modules.notifications.tasks import send_lifecycle_email
 import logging
 
 router = APIRouter(prefix="/registrations", tags=["registrations"])
@@ -40,8 +40,12 @@ async def create_registration(reg_in: RegistrationCreate, current_user: User = D
     db.add(history)
     await db.commit()
     
-    # Trigger Celery Task
-    send_email_task.delay(current_user.email, "Registration Successful", f"Welcome {current_user.name}, you are registered for {reg_in.distance}.")
+    # Trigger Celery Task — Stage 1: Registered
+    send_lifecycle_email.delay(current_user.email, 'registered', {
+        'name': current_user.name,
+        'distance': registration.distance,
+        'tshirt_size': registration.tshirt_size,
+    })
     
     # Broadcast to dashboard
     await manager.broadcast_dashboard({"type": "REGISTRATION_UPDATED", "reg_id": registration.id, "status": "registered"})
@@ -78,8 +82,10 @@ async def confirm_registration(current_user: User = Depends(get_current_user), d
     await db.commit()
     await db.refresh(registration)
     
-    # Trigger Celery Task
-    send_email_task.delay(current_user.email, "Participation Confirmed", f"Hi {current_user.name}, participation confirmed. WhatsApp invite: [mock link]")
+    # Trigger Celery Task — Stage 3: Confirmed
+    send_lifecycle_email.delay(current_user.email, 'confirmed', {
+        'name': current_user.name,
+    })
     
     # Broadcast to status page and dashboard
     await manager.broadcast_status(registration.id, {"status": "confirmed"})

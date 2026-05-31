@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Registration Approved — You're In!{% endblock %}
+{% block preview %}Your registration has been approved. Log in to confirm your participation.{% endblock %}
+{% block badge %}Approved ✅{% endblock %}
+
+{% block body %}
+  <!-- Title -->
+  <h1 style="margin:0 0 6px 0;font-size:26px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">Your Registration is Approved, {{ name }}!</h1>
+  <p style="margin:0 0 28px 0;font-size:15px;color:#86868B;font-weight:500;">The organizer has approved your registration.</p>
+
+  <!-- Next Step -->
+  <div style="background:#F5F5F7;border-radius:16px;padding:18px 22px;margin-bottom:28px;">
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#86868B;margin-bottom:6px;">Action Required</div>
+    <div style="font-size:15px;font-weight:600;color:#1D1D1F;">Log in to your status page and click <strong>"Confirm Participation"</strong> to lock in your spot.</div>
+  </div>
+
+  <!-- CTA -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td align="center">
+        <a href="{{ app_base_url }}/status" style="display:inline-block;background:#5856D6;color:#ffffff;font-size:15px;font-weight:700;padding:15px 36px;border-radius:100px;text-decoration:none;letter-spacing:-0.2px;">Confirm My Participation →</a>
+      </td>
+    </tr>
+  </table>
+{% endblock %}

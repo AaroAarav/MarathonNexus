@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to Nexus Marathon!{% endblock %}
+{% block preview %}Your registration is confirmed. Here are your details.{% endblock %}
+{% block badge %}Registration Confirmed{% endblock %}
+
+{% block body %}
+  <!-- Title -->
+  <h1 style="margin:0 0 6px 0;font-size:26px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">Welcome, {{ name }}! 🎉</h1>
+  <p style="margin:0 0 28px 0;font-size:15px;color:#86868B;font-weight:500;">You're officially on the start list for Nexus Marathon 2026.</p>
+
+  <!-- Stats Row -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+    <tr>
+      <td width="48%" style="background:#F5F5F7;border-radius:16px;padding:16px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#86868B;margin-bottom:6px;">Distance</div>
+        <div style="font-size:24px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">{{ distance | upper }}</div>
+      </td>
+      <td width="4%"></td>
+      <td width="48%" style="background:#F5F5F7;border-radius:16px;padding:16px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#86868B;margin-bottom:6px;">T-Shirt Size</div>
+        <div style="font-size:24px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">{{ tshirt_size }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Body Text -->
+  <p style="margin:0 0 16px 0;font-size:15px;color:#515154;line-height:1.7;">The organizer will review your registration and assign your official BIB number shortly. Once approved, you'll receive another email with your personal BIB and a QR code for check-in at the expo.</p>
+
+  <!-- Next Step Box -->
+  <div style="background:#F5F5F7;border-radius:16px;padding:18px 22px;margin-bottom:28px;">
+    <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#86868B;margin-bottom:6px;">Next Step</div>
+    <div style="font-size:15px;font-weight:600;color:#1D1D1F;">Wait for organizer approval — we'll email you as soon as your BIB is assigned.</div>
+  </div>
+
+  <!-- CTA -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr>
+      <td align="center">
+        <a href="{{ app_base_url }}/status" style="display:inline-block;background:#5856D6;color:#ffffff;font-size:15px;font-weight:700;padding:15px 36px;border-radius:100px;text-decoration:none;letter-spacing:-0.2px;">Track My Status →</a>
+      </td>
+    </tr>
+  </table>
+{% endblock %}

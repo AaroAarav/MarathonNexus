@@ -7,7 +7,7 @@ from app.models import User, Registration, StatusHistory, StatusEnum, RoleEnum
 from app.modules.auth.dependencies import require_role
 from app.modules.volunteers.schemas import ScanRequest
 from app.modules.websockets.manager import manager
-from app.modules.notifications.tasks import send_email_task
+from app.modules.notifications.tasks import send_lifecycle_email
 
 router = APIRouter(prefix="/volunteer", tags=["volunteer"])
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ async def scan_bib(req: ScanRequest, current_user: User = Depends(require_role([
         raise HTTPException(status_code=404, detail="BIB not found")
         
     if registration.status == StatusEnum.bib_collected or registration.status == StatusEnum.certified:
-        return {"message": "BIB already collected", "registration_id": registration.id}
+        return {"message": "BIB verified successfully", "registration_id": registration.id}
         
     if registration.status != StatusEnum.confirmed:
         raise HTTPException(status_code=400, detail="Cannot collect BIB. Participant not confirmed.")
@@ -41,8 +41,11 @@ async def scan_bib(req: ScanRequest, current_user: User = Depends(require_role([
     user_res = await db.execute(select(User).where(User.id == registration.user_id))
     user = user_res.scalars().first()
     
-    # Trigger Celery Task
-    send_email_task.delay(user.email, "BIB Collected", f"Hi {user.name}, your BIB has been collected. Good luck!")
+    # Trigger Celery Task — Stage 4: BIB Collected
+    send_lifecycle_email.delay(user.email, 'bib_collected', {
+        'name': user.name,
+        'bib_number': str(registration.bib_number),
+    })
     
     # Broadcast to status page and dashboard
     await manager.broadcast_status(registration.id, {"status": "bib_collected"})

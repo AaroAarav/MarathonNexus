@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from contextlib import asynccontextmanager
 from app.modules.auth.router import router as auth_router
 from app.modules.events.router import router as events_router
 from app.modules.registrations.router import router as registrations_router
@@ -8,10 +9,18 @@ from app.modules.volunteers.router import router as volunteer_router
 from app.modules.certificates.router import router as certificates_router
 from app.modules.websockets.router import router as ws_router
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from app.modules.websockets.manager import manager
+    manager.start_pubsub()
+    yield
+    # Shutdown logic if any
+
 app = FastAPI(
     title="Marathon Management Platform API",
     description="API for the Marathon Management Platform",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 # CORS configuration

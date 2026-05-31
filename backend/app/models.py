@@ -1,5 +1,5 @@
 import enum
-from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Enum as SAEnum
+from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, DateTime, Interval, Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -37,18 +37,19 @@ class Event(Base):
     distances = Column(JSONB, nullable=False) # e.g. ["5k", "10k", "21k", "42k"]
     faq = Column(JSONB, nullable=True)
     sponsor_tiers = Column(JSONB, nullable=True)
+    start_time = Column(DateTime, nullable=True)
 
 class Registration(Base):
     __tablename__ = "registrations"
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    event_id = Column(Integer, ForeignKey("events.id"), nullable=False, index=True)
     distance = Column(String, nullable=False)
     tshirt_size = Column(String, nullable=False)
     emergency_contact = Column(String, nullable=False)
     status = Column(SAEnum(StatusEnum), default=StatusEnum.registered, nullable=False)
     bib_number = Column(String, unique=True, nullable=True)
-    finish_time = Column(String, nullable=True) # or interval
+    finish_time = Column(Interval, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
     user = relationship("User")
@@ -73,7 +74,10 @@ class Task(Base):
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False)
     category = Column(String, nullable=False)
-    assignee = Column(String, nullable=True)
+    assignee_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     status = Column(String, default="To Do", nullable=False)
     deadline = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    assignee = relationship("User")
+

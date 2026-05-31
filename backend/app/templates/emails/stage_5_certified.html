@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}🏅 Your Finisher Certificate is Ready!{% endblock %}
+{% block preview %}Congratulations! Your official MarathonNexus Finisher Certificate is ready to download.{% endblock %}
+{% block badge %}Certificate Ready 🏅{% endblock %}
+
+{% block body %}
+  <!-- Title -->
+  <h1 style="margin:0 0 6px 0;font-size:26px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">You Did It, {{ name }}! 🏅</h1>
+  <p style="margin:0 0 28px 0;font-size:15px;color:#86868B;font-weight:500;">Congratulations on completing the Nexus Marathon 2026.</p>
+
+  <!-- Stats -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:28px;">
+    <tr>
+      <td width="48%" style="background:rgba(88,86,214,0.06);border:1px solid rgba(88,86,214,0.18);border-radius:16px;padding:18px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#5856D6;margin-bottom:6px;">Your Finish Time</div>
+        <div style="font-size:28px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;font-variant-numeric:tabular-nums;">{{ finish_time }}</div>
+      </td>
+      <td width="4%"></td>
+      <td width="48%" style="background:rgba(52,199,89,0.06);border:1px solid rgba(52,199,89,0.2);border-radius:16px;padding:18px;text-align:center;">
+        <div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#1c7a38;margin-bottom:6px;">Distance</div>
+        <div style="font-size:28px;font-weight:800;color:#1D1D1F;letter-spacing:-0.5px;">{{ distance | upper }}</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Message -->
+  <p style="margin:0 0 24px 0;font-size:15px;color:#515154;line-height:1.7;">Your official <strong style="color:#1D1D1F;">MarathonNexus Finisher Certificate</strong> has been generated. Download it as a premium PDF, share it with friends, frame it on your wall &mdash; you earned it.</p>
+
+  <!-- Download CTA -->
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:20px;">
+    <tr>
+      <td align="center">
+        <a href="{{ download_url }}" style="display:inline-block;background:#5856D6;color:#ffffff;font-size:15px;font-weight:700;padding:16px 40px;border-radius:100px;text-decoration:none;letter-spacing:-0.2px;">⬇ Download My Certificate (PDF)</a>
+      </td>
+    </tr>
+  </table>
+
+  <!-- Direct link fallback -->
+  <p style="margin:0 0 28px 0;font-size:12px;color:#86868B;text-align:center;line-height:1.6;">
+    Or copy this link:<br>
+    <a href="{{ download_url }}" style="color:#5856D6;word-break:break-all;">{{ download_url }}</a>
+  </p>
+
+  <!-- Divider -->
+  <div style="border-top:1px solid #E8E8ED;margin:24px 0;"></div>
+
+  <p style="margin:0;font-size:14px;color:#86868B;text-align:center;line-height:1.7;">
+    Thank you for being part of the Nexus Marathon family.<br>
+    <strong style="color:#1D1D1F;">We hope to see you at the next race! 🏃</strong>
+  </p>
+{% endblock %}

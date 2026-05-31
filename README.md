@@ -38,9 +38,9 @@ This is a comprehensive, full-stack application built for organizing marathons, 
 
 ## Accessing the Platform
 
-The whole stack is reverse-proxied through Nginx on port `80`.
-- **Frontend App**: `http://localhost/`
-- **Backend API Docs (Swagger UI)**: `http://localhost/api/v1/docs`
+The whole stack is reverse-proxied through Nginx on port `8080`.
+- **Frontend App**: `http://localhost:8080/`
+- **Backend API Docs (Swagger UI)**: `http://localhost:8080/api/v1/docs`
 
 ## Default Credentials
 

@@ -1,6 +1,77 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { motion } from 'framer-motion';
+
+function CustomInput({ label, value, onChange, type = "text", required = true }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className="relative mb-5">
+      <label className="block text-[10px] font-bold uppercase tracking-widest text-apple-subtext mb-2">{label}</label>
+      <motion.div 
+        animate={{
+          scale: focused ? 1.01 : 1,
+          boxShadow: focused ? "0px 8px 24px rgba(0, 0, 0, 0.06), 0px 2px 8px rgba(0, 0, 0, 0.03)" : "none"
+        }}
+        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        className="relative rounded-2xl overflow-hidden bg-[#F5F5F7]"
+      >
+        <input
+          type={type}
+          required={required}
+          value={value}
+          onChange={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          className="w-full bg-transparent p-4 focus:outline-none text-apple-text text-sm transition-all"
+        />
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: focused ? 1 : 0 }}
+          transition={{ duration: 0.25, ease: "easeInOut" }}
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary origin-center"
+        />
+      </motion.div>
+    </div>
+  );
+}
+
+function CustomSelect({ label, value, onChange, options }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <div className="relative mb-5">
+      <label className="block text-[10px] font-bold uppercase tracking-widest text-apple-subtext mb-2">{label}</label>
+      <motion.div 
+        animate={{
+          scale: focused ? 1.01 : 1,
+          boxShadow: focused ? "0px 8px 24px rgba(0, 0, 0, 0.06), 0px 2px 8px rgba(0, 0, 0, 0.03)" : "none"
+        }}
+        transition={{ type: "spring", stiffness: 300, damping: 25 }}
+        className="relative rounded-2xl overflow-hidden bg-[#F5F5F7]"
+      >
+        <select
+          value={value}
+          onChange={onChange}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          className="w-full bg-transparent p-4 focus:outline-none text-apple-text text-sm transition-all appearance-none cursor-pointer"
+        >
+          {options.map(opt => (
+            <option key={opt.value} value={opt.value} className="bg-white text-apple-text">
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: focused ? 1 : 0 }}
+          transition={{ duration: 0.25, ease: "easeInOut" }}
+          className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary origin-center"
+        />
+      </motion.div>
+    </div>
+  );
+}
 
 export default function Register() {
   const navigate = useNavigate();
@@ -10,6 +81,7 @@ export default function Register() {
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [shake, setShake] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,6 +103,8 @@ export default function Register() {
       
       navigate('/login');
     } catch (err) {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
       setError(err.response?.data?.detail || 'Registration failed');
     } finally {
       setLoading(false);
@@ -38,93 +112,117 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
-      <div className="max-w-2xl w-full bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row">
-        <div className="w-full md:w-1/3 bg-primary p-8 text-white flex flex-col justify-center">
-          <h2 className="text-3xl font-bold mb-4">Join the Race</h2>
-          <p className="text-blue-100 mb-8">Sign up to participate or volunteer in the Nexus City Marathon.</p>
-          <div className="mt-auto">
-            <p className="text-sm">Already have an account?</p>
-            <button onClick={() => navigate('/login')} className="mt-2 font-semibold hover:text-blue-200 transition">Log In</button>
-          </div>
+    <div className="min-h-screen bg-white flex relative overflow-hidden">
+      
+      {/* Left side: Runner Hero Photo with Indigo Overlay */}
+      <div className="hidden md:block md:w-1/2 relative bg-neutral-900">
+        <img 
+          src="/runner_hero.png" 
+          alt="Runner sprinting through modern city" 
+          className="absolute inset-0 w-full h-full object-cover opacity-80"
+        />
+        <div className="absolute inset-0 bg-gradient-to-tr from-[#5856D6]/40 to-transparent mix-blend-multiply"></div>
+        <div className="absolute inset-0 bg-black/20"></div>
+        <div className="absolute bottom-12 left-12 right-12 z-10 text-white">
+          <h1 className="text-4xl font-extrabold tracking-tight mb-3">Nexus Marathon</h1>
+          <p className="text-white/90 font-medium text-sm max-w-sm leading-relaxed">
+            Register today and embark on a premium sports tracking journey through the digital city.
+          </p>
         </div>
-        <div className="w-full md:w-2/3 p-8">
-          <h3 className="text-2xl font-bold text-gray-800 mb-6">Create Account</h3>
-          {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm">{error}</div>}
+      </div>
+
+      {/* Right side: Pure White Sign Up form */}
+      <div className="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 overflow-y-auto bg-white">
+        <motion.div 
+          animate={shake ? { x: [-8, 8, -6, 6, -4, 4, 0] } : {}}
+          transition={{ duration: 0.4 }}
+          className="max-w-md w-full"
+        >
+          <h2 className="text-3xl font-extrabold mb-2 text-apple-text tracking-tight">
+            Create Account
+          </h2>
+          <p className="text-sm text-apple-subtext mb-8 font-medium">Join the Nexus Marathon community today.</p>
+
+          {error && (
+            <motion.div 
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-6 p-4 bg-red-50 border border-red-200 text-red-500 rounded-2xl text-xs font-semibold"
+            >
+              {error}
+            </motion.div>
+          )}
           
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
-                <input required type="text" className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none" 
-                  value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input required type="email" className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                  value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CustomInput label="Full Name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
+              <CustomInput label="Email Address" type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
-                <input required type="tel" className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                  value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input required type="password" className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                  value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CustomInput label="Phone Number" type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
+              <CustomInput label="Password" type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
             </div>
             
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
-                <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                  value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})}>
-                  <option value="participant">Participant</option>
-                  <option value="volunteer">Volunteer</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">T-Shirt Size</label>
-                <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                  value={formData.tshirt_size} onChange={e => setFormData({...formData, tshirt_size: e.target.value})}>
-                  <option value="S">Small</option>
-                  <option value="M">Medium</option>
-                  <option value="L">Large</option>
-                  <option value="XL">X-Large</option>
-                </select>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <CustomSelect 
+                label="Role" 
+                value={formData.role} 
+                onChange={e => setFormData({...formData, role: e.target.value})}
+                options={[
+                  { value: "participant", label: "Participant" },
+                  { value: "volunteer", label: "Volunteer" }
+                ]}
+              />
+              <CustomSelect 
+                label="T-Shirt Size" 
+                value={formData.tshirt_size} 
+                onChange={e => setFormData({...formData, tshirt_size: e.target.value})}
+                options={[
+                  { value: "S", label: "Small" },
+                  { value: "M", label: "Medium" },
+                  { value: "L", label: "Large" },
+                  { value: "XL", label: "X-Large" }
+                ]}
+              />
             </div>
             
             {formData.role === 'participant' && (
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Distance</label>
-                  <select className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                    value={formData.distance} onChange={e => setFormData({...formData, distance: e.target.value})}>
-                    <option value="5k">5K</option>
-                    <option value="10k">10K</option>
-                    <option value="21k">Half Marathon</option>
-                    <option value="42k">Full Marathon</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Emergency Contact</label>
-                  <input required type="text" className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                    value={formData.emergency_contact} onChange={e => setFormData({...formData, emergency_contact: e.target.value})} />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <CustomSelect 
+                  label="Distance" 
+                  value={formData.distance} 
+                  onChange={e => setFormData({...formData, distance: e.target.value})}
+                  options={[
+                    { value: "5k", label: "5K" },
+                    { value: "10k", label: "10K" },
+                    { value: "21k", label: "Half Marathon" },
+                    { value: "42k", label: "Full Marathon" }
+                  ]}
+                />
+                <CustomInput label="Emergency Contact" value={formData.emergency_contact} onChange={e => setFormData({...formData, emergency_contact: e.target.value})} />
               </div>
             )}
             
-            <button disabled={loading} type="submit" className="w-full mt-6 bg-primary text-white font-bold py-3 rounded-xl hover:bg-blue-600 transition disabled:opacity-50">
+            <motion.button 
+              whileHover={{ scale: 1.02, y: -1 }}
+              whileTap={{ scale: 0.97, y: 0 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+              disabled={loading} 
+              type="submit" 
+              className="w-full mt-6 bg-primary text-white font-semibold py-4 rounded-2xl shadow-apple-glow hover:bg-[#6E6CD9] transition-colors duration-200 cursor-pointer disabled:opacity-50"
+            >
               {loading ? 'Processing...' : 'Complete Registration'}
-            </button>
+            </motion.button>
           </form>
-        </div>
+          
+          <div className="mt-8 text-center text-xs text-apple-subtext font-semibold">
+            Already have an account?{' '}
+            <button onClick={() => navigate('/login')} className="text-primary font-bold hover:underline bg-transparent border-0 cursor-pointer">
+              Log In
+            </button>
+          </div>
+        </motion.div>
       </div>
     </div>
   );

@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Playfair+Display:ital,wght@1,700&display=swap');
+
+    @page {
+      size: A4 landscape;
+      margin: 0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F5F5F7;
+      width: 297mm;
+      height: 210mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .page {
+      width: 280mm;
+      height: 196mm;
+      background: #ffffff;
+      border-radius: 20px;
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 40px 80px rgba(0,0,0,0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* === LEFT accent bar === */
+    .accent-bar {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 8px;
+      background: linear-gradient(180deg, #5856D6 0%, #34C759 100%);
+    }
+
+    /* === Subtle radial glows === */
+    .glow-top-right {
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(88,86,214,0.07) 0%, transparent 65%);
+      pointer-events: none;
+    }
+    .glow-bottom-left {
+      position: absolute;
+      bottom: -80px; left: 20px;
+      width: 280px; height: 280px;
+      background: radial-gradient(circle, rgba(52,199,89,0.05) 0%, transparent 65%);
+      pointer-events: none;
+    }
+
+    /* === Layout === */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 26px 40px 24px 52px; /* extra left for accent bar */
+    }
+
+    /* === Header === */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid #E8E8ED;
+      padding-bottom: 16px;
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #1D1D1F;
+    }
+    .logo span { color: #5856D6; }
+    .cert-meta {
+      text-align: right;
+    }
+    .cert-meta-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #86868B;
+    }
+    .cert-meta-value {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1D1D1F;
+      margin-top: 2px;
+    }
+
+    /* === Body === */
+    .body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 40px;
+      padding: 18px 0;
+    }
+
+    .main-content {
+      flex: 1;
+    }
+
+    .award-label {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #5856D6;
+      margin-bottom: 10px;
+    }
+
+    .award-subtitle {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-style: italic;
+      font-size: 15px;
+      color: #86868B;
+      margin-bottom: 6px;
+    }
+
+    .runner-name {
+      font-size: 42px;
+      font-weight: 900;
+      color: #1D1D1F;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    .achievement-text {
+      font-size: 12px;
+      color: #515154;
+      line-height: 1.7;
+      max-width: 360px;
+    }
+    .achievement-text strong { color: #1D1D1F; font-weight: 700; }
+
+    /* === Stat Pills === */
+    .stat-pills {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: #F5F5F7;
+      border: 1px solid #E8E8ED;
+      border-radius: 100px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill-icon {
+      font-size: 16px;
+      line-height: 1;
+    }
+    .pill-text {}
+    .pill-label {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #86868B;
+    }
+    .pill-value {
+      font-size: 16px;
+      font-weight: 800;
+      color: #1D1D1F;
+      letter-spacing: -0.5px;
+    }
+
+    .pill-bib {
+      background: rgba(88,86,214,0.06);
+      border-color: rgba(88,86,214,0.2);
+    }
+    .pill-bib .pill-value { color: #5856D6; }
+
+    .pill-time {
+      background: rgba(52,199,89,0.06);
+      border-color: rgba(52,199,89,0.2);
+    }
+    .pill-time .pill-value { color: #1c7a38; }
+
+    /* === Right Side: QR === */
+    .qr-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      min-width: 110px;
+    }
+    .qr-frame {
+      background: #fff;
+      border: 1px solid #E8E8ED;
+      border-radius: 12px;
+      padding: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .qr-frame img {
+      display: block;
+      width: 80px;
+      height: 80px;
+    }
+    .qr-label {
+      font-size: 8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #86868B;
+      text-align: center;
+    }
+    .qr-url {
+      font-size: 7px;
+      color: #5856D6;
+      text-align: center;
+      font-weight: 600;
+      max-width: 110px;
+      word-break: break-all;
+    }
+
+    /* === Footer === */
+    .footer {
+      border-top: 1px solid #E8E8ED;
+      padding-top: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .sign-block { text-align: left; }
+    .sign-line {
+      width: 130px;
+      height: 1px;
+      background: #86868B;
+      margin-bottom: 6px;
+    }
+    .sign-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #86868B;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .event-block { text-align: center; }
+    .event-name {
+      font-size: 10px;
+      font-weight: 700;
+      color: #1D1D1F;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .event-date {
+      font-size: 9px;
+      color: #86868B;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .cert-no-block { text-align: right; }
+    .cert-no-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: #86868B;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .cert-no-value {
+      font-size: 11px;
+      font-weight: 700;
+      color: #1D1D1F;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="accent-bar"></div>
+    <div class="glow-top-right"></div>
+    <div class="glow-bottom-left"></div>
+
+    <div class="content">
+      <!-- HEADER -->
+      <div class="header">
+        <div class="logo">MARATHON<span>NEXUS</span></div>
+        <div class="cert-meta">
+          <div class="cert-meta-label">Certificate of Completion</div>
+          <div class="cert-meta-value">MN-{{ "%05d"|format(registration_id) }}</div>
+        </div>
+      </div>
+
+      <!-- BODY -->
+      <div class="body">
+        <div class="main-content">
+          <div class="award-label">Official Finisher Certificate</div>
+          <div class="award-subtitle">This certificate is proudly presented to</div>
+          <div class="runner-name">{{ runner_name }}</div>
+          <p class="achievement-text">
+            For successfully completing the <strong>Nexus Marathon 2026</strong> &mdash;
+            <strong>{{ distance }}</strong> distance &mdash; with outstanding perseverance,
+            athletic discipline, and exceptional sportsmanship.
+          </p>
+
+          <div class="stat-pills">
+            <div class="pill pill-bib">
+              <div class="pill-icon">🏷️</div>
+              <div class="pill-text">
+                <div class="pill-label">BIB Number</div>
+                <div class="pill-value">{{ bib_number }}</div>
+              </div>
+            </div>
+            <div class="pill pill-time">
+              <div class="pill-icon">⏱️</div>
+              <div class="pill-text">
+                <div class="pill-label">Finish Time</div>
+                <div class="pill-value">{{ finish_time }}</div>
+              </div>
+            </div>
+            <div class="pill">
+              <div class="pill-icon">📏</div>
+              <div class="pill-text">
+                <div class="pill-label">Distance</div>
+                <div class="pill-value">{{ distance }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR BLOCK -->
+        <div class="qr-block">
+          <div class="qr-frame">
+            <img src="{{ qr_code_path }}" alt="Verification QR" />
+          </div>
+          <div class="qr-label">Verify Certificate</div>
+          <div class="qr-url">Scan to verify authenticity</div>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="footer">
+        <div class="sign-block">
+          <div class="sign-line"></div>
+          <div class="sign-label">Race Director Signature</div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-name">Nexus Marathon 2026</div>
+          <div class="event-date">Official Race Day &bull; May 31, 2026</div>
+        </div>
+
+        <div class="cert-no-block">
+          <div class="cert-no-label">Certificate No.</div>
+          <div class="cert-no-value">MN-{{ "%05d"|format(registration_id) }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
