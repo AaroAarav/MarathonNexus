@@ -1,138 +1,130 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../api';
+import { useStore } from '../../store';
 import Layout from './Layout';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05
-    }
-  }
-};
-
-const cardVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: { 
-    opacity: 1, 
-    y: 0, 
-    transition: { type: "spring", stiffness: 260, damping: 22 }
-  }
+const CATEGORY_COLORS = {
+  Logistics:  'text-blue-600 bg-blue-50 border-blue-200/60',
+  'T-Shirt':  'text-violet-600 bg-violet-50 border-violet-200/60',
+  BIB:        'text-orange-600 bg-orange-50 border-orange-200/60',
+  Sponsors:   'text-amber-600 bg-amber-50 border-amber-200/60',
+  Volunteers: 'text-emerald-600 bg-emerald-50 border-emerald-200/60',
 };
 
 export default function Tasks() {
   const [tasks, setTasks] = useState([]);
+  const user = useStore(state => state.user);
 
   const fetchTasks = async () => {
-    try {
-      const res = await api.get('/volunteer/tasks');
-      setTasks(res.data);
-    } catch (err) {
-      console.error(err);
-    }
+    try { const res = await api.get('/volunteer/tasks'); setTasks(res.data); }
+    catch (err) { console.error(err); }
   };
 
-  useEffect(() => {
-    fetchTasks();
-  }, []);
+  useEffect(() => { fetchTasks(); }, []);
 
   const handleMarkComplete = async (taskId) => {
     setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: 'Done' } : t));
-    
-    try {
-      await api.patch(`/volunteer/tasks/${taskId}`, { status: 'Done' });
-    } catch (err) {
-      console.error(err);
-      fetchTasks();
-    }
+    try { await api.patch(`/volunteer/tasks/${taskId}`, { status: 'Done' }); }
+    catch (err) { console.error(err); fetchTasks(); }
   };
 
-  const pendingTasks = tasks.filter(t => t.status !== 'Done');
-  const completedTasks = tasks.filter(t => t.status === 'Done');
+  const pending   = tasks.filter(t => t.status !== 'Done');
+  const completed = tasks.filter(t => t.status === 'Done');
 
   return (
     <Layout>
-      <div className="p-10 h-full flex flex-col">
-        <h1 className="text-3xl font-extrabold tracking-tight mb-8 bg-clip-text text-transparent bg-gradient-to-b from-[#1D1D1F] to-[#515154]">
-          My Assigned Tasks
-        </h1>
+      <div className="page-header flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="page-title">My Tasks</h1>
+          <p className="page-subtitle">{pending.length} pending · {completed.length} completed</p>
+        </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 flex-1 min-h-[500px]">
-          {/* To Do Column */}
-          <div className="bg-[#E8E8ED]/40 border border-gray-200/40 rounded-3xl p-6 flex flex-col">
-            <h3 className="font-bold text-sm text-apple-text mb-6 flex items-center justify-between">
-              <span>To Do</span>
-              <span className="text-xs font-bold text-apple-subtext bg-white px-2.5 py-0.5 rounded-full border border-gray-200/30">
-                {pendingTasks.length}
+        {user?.is_certified && (
+          <a
+            href={`http://localhost:8080/api/v1/certificates/volunteer/${user.id}/download`}
+            target="_blank"
+            rel="noreferrer"
+            className="btn-primary py-2 px-4 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 focus:ring-emerald-500/20"
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Download Certificate
+          </a>
+        )}
+      </div>
+
+      <div className="page-body">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Pending */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">To Do</h2>
+              <span className="text-xs font-bold text-neutral-400 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-full">
+                {pending.length}
               </span>
-            </h3>
-            
-            <motion.div 
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-              className="flex-1 overflow-y-auto space-y-4 pr-1"
-            >
+            </div>
+            <div className="space-y-2.5">
               <AnimatePresence mode="popLayout">
-                {pendingTasks.map(task => (
-                  <motion.div 
-                    key={task.id} 
-                    variants={cardVariants}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    whileHover={{ scale: 1.01, y: -1, boxShadow: "0px 8px 24px rgba(0, 0, 0, 0.05)" }}
-                    className="bg-white p-5 rounded-2xl border border-gray-200/30 shadow-apple-sm transition-all"
+                {pending.map(task => (
+                  <motion.div
+                    key={task.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    className="card-padded"
                   >
-                    <div className="text-[9px] font-bold text-primary mb-1.5 uppercase tracking-widest">{task.category}</div>
-                    <h4 className="font-semibold text-sm text-apple-text mb-4">{task.title}</h4>
-                    
-                    <motion.button 
-                      whileHover={{ scale: 1.02, y: -1 }}
-                      whileTap={{ scale: 0.97, y: 0 }}
+                    <div className={`badge mb-2.5 ${CATEGORY_COLORS[task.category] || 'bg-neutral-100 text-neutral-600 border-neutral-200'}`}>
+                      {task.category}
+                    </div>
+                    <p className="text-sm font-medium text-neutral-800 mb-3 leading-snug">{task.title}</p>
+                    <button
                       onClick={() => handleMarkComplete(task.id)}
-                      className="w-full text-xs font-bold bg-secondary text-white py-3 rounded-2xl shadow-[0_0_10px_rgba(52,199,89,0.2)] hover:bg-[#2fb24e] transition-all cursor-pointer"
+                      className="btn-success text-xs py-1.5 w-full justify-center"
                     >
-                      Mark as Completed
-                    </motion.button>
+                      Mark complete
+                    </button>
                   </motion.div>
                 ))}
               </AnimatePresence>
-              
-              {pendingTasks.length === 0 && (
-                <div className="text-center text-apple-subtext text-xs py-10 bg-white border border-gray-200/40 rounded-2xl shadow-apple-sm">
-                  You have no pending tasks! Great job.
+              {pending.length === 0 && (
+                <div className="empty-state py-12 card border border-dashed border-neutral-200">
+                  <svg className="w-8 h-8 text-neutral-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <p className="empty-state-title">All caught up!</p>
+                  <p className="empty-state-desc">No pending tasks assigned to you.</p>
                 </div>
               )}
-            </motion.div>
+            </div>
           </div>
 
-          {/* Completed Column */}
-          <div className="bg-[#E8E8ED]/40 border border-gray-200/40 rounded-3xl p-6 flex flex-col opacity-80">
-            <h3 className="font-bold text-sm text-apple-text mb-6 flex items-center justify-between">
-              <span>Completed</span>
-              <span className="text-xs font-bold text-apple-subtext bg-white px-2.5 py-0.5 rounded-full border border-gray-200/30">
-                {completedTasks.length}
+          {/* Completed */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-xs font-semibold text-neutral-600 uppercase tracking-wider">Completed</h2>
+              <span className="text-xs font-bold text-neutral-400 bg-neutral-100 border border-neutral-200 px-2 py-0.5 rounded-full">
+                {completed.length}
               </span>
-            </h3>
-            
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-              {completedTasks.map(task => (
-                <div 
-                  key={task.id} 
-                  className="bg-white p-5 rounded-2xl border border-gray-200/30 shadow-apple-sm opacity-70"
-                >
-                  <div className="text-[9px] font-bold text-apple-subtext mb-1.5 uppercase tracking-widest">{task.category}</div>
-                  <h4 className="font-semibold text-sm text-apple-subtext mb-2 line-through">{task.title}</h4>
-                  <div className="text-[10px] font-bold text-secondary flex items-center gap-1.5 mt-3">
-                    <span className="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                    ✓ Completed
+            </div>
+            <div className="space-y-2.5">
+              {completed.map(task => (
+                <div key={task.id} className="card-padded opacity-60">
+                  <div className={`badge mb-2.5 bg-neutral-100 text-neutral-500 border-neutral-200`}>
+                    {task.category}
+                  </div>
+                  <p className="text-sm font-medium text-neutral-500 mb-2 line-through leading-snug">{task.title}</p>
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
+                    <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Completed
                   </div>
                 </div>
               ))}
-              
-              {completedTasks.length === 0 && (
-                <div className="text-center text-xs text-apple-subtext py-10">
+              {completed.length === 0 && (
+                <div className="py-8 text-center text-xs text-neutral-400">
                   Completed tasks will appear here.
                 </div>
               )}

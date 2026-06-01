@@ -6,6 +6,7 @@ from app.models import User, RoleEnum
 from app.modules.auth.schemas import UserCreate, UserLogin, Token, UserResponse
 from app.modules.auth.utils import get_password_hash, verify_password, create_access_token, create_refresh_token
 from app.modules.auth.dependencies import get_current_user
+from app.modules.notifications.tasks import send_lifecycle_email
 import logging
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -28,8 +29,14 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(user)
     
-    # Mock sending credentials email
-    logger.warning(f"Mock Email: Welcome {user.name}, you are registered. Your credentials: {user.email} / {user_in.password}")
+    # Send volunteer welcome email or log mock credentials
+    if user.role == RoleEnum.volunteer:
+        send_lifecycle_email.delay(user.email, 'volunteer_registered', {
+            'name': user.name,
+            'email': user.email,
+        })
+    else:
+        logger.warning(f"Mock Email: Welcome {user.name}, you are registered. Your credentials: {user.email} / {user_in.password}")
     
     # Optionally, we could create the Registration here, but there's a separate POST /registrations endpoint
     return {"message": "User created successfully"}

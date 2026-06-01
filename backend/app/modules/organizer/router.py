@@ -355,6 +355,19 @@ async def get_volunteers(current_user: User = Depends(require_role([RoleEnum.org
     result = await db.execute(select(User).where(User.role == RoleEnum.volunteer))
     return result.scalars().all()
 
+@router.patch("/volunteers/{id}/certify", response_model=UserResponse)
+async def certify_volunteer(id: int, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == id, User.role == RoleEnum.volunteer))
+    user = result.scalars().first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Volunteer not found")
+        
+    user.is_certified = True
+    await db.commit()
+    await db.refresh(user)
+    
+    return user
+
 @router.post("/tasks", response_model=TaskResponse)
 async def create_task(req: TaskCreate, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
     assignee_id = None

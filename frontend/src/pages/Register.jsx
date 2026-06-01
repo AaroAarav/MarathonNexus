@@ -3,76 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { motion } from 'framer-motion';
 
-function CustomInput({ label, value, onChange, type = "text", required = true }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <div className="relative mb-5">
-      <label className="block text-[10px] font-bold uppercase tracking-widest text-apple-subtext mb-2">{label}</label>
-      <motion.div 
-        animate={{
-          scale: focused ? 1.01 : 1,
-          boxShadow: focused ? "0px 8px 24px rgba(0, 0, 0, 0.06), 0px 2px 8px rgba(0, 0, 0, 0.03)" : "none"
-        }}
-        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-        className="relative rounded-2xl overflow-hidden bg-[#F5F5F7]"
-      >
-        <input
-          type={type}
-          required={required}
-          value={value}
-          onChange={onChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          className="w-full bg-transparent p-4 focus:outline-none text-apple-text text-sm transition-all"
-        />
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: focused ? 1 : 0 }}
-          transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary origin-center"
-        />
-      </motion.div>
-    </div>
-  );
-}
-
-function CustomSelect({ label, value, onChange, options }) {
-  const [focused, setFocused] = useState(false);
-  return (
-    <div className="relative mb-5">
-      <label className="block text-[10px] font-bold uppercase tracking-widest text-apple-subtext mb-2">{label}</label>
-      <motion.div 
-        animate={{
-          scale: focused ? 1.01 : 1,
-          boxShadow: focused ? "0px 8px 24px rgba(0, 0, 0, 0.06), 0px 2px 8px rgba(0, 0, 0, 0.03)" : "none"
-        }}
-        transition={{ type: "spring", stiffness: 300, damping: 25 }}
-        className="relative rounded-2xl overflow-hidden bg-[#F5F5F7]"
-      >
-        <select
-          value={value}
-          onChange={onChange}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          className="w-full bg-transparent p-4 focus:outline-none text-apple-text text-sm transition-all appearance-none cursor-pointer"
-        >
-          {options.map(opt => (
-            <option key={opt.value} value={opt.value} className="bg-white text-apple-text">
-              {opt.label}
-            </option>
-          ))}
-        </select>
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: focused ? 1 : 0 }}
-          transition={{ duration: 0.25, ease: "easeInOut" }}
-          className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary origin-center"
-        />
-      </motion.div>
-    </div>
-  );
-}
-
 export default function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -91,7 +21,6 @@ export default function Register() {
       await api.post('/auth/register', formData);
       const loginRes = await api.post('/auth/login', { email: formData.email, password: formData.password });
       const token = loginRes.data.access_token;
-      
       if (formData.role === 'participant') {
         await api.post('/registrations', {
           event_id: 1,
@@ -100,7 +29,6 @@ export default function Register() {
           emergency_contact: formData.emergency_contact
         }, { headers: { Authorization: `Bearer ${token}` } });
       }
-      
       navigate('/login');
     } catch (err) {
       setShake(true);
@@ -111,117 +39,125 @@ export default function Register() {
     }
   };
 
+  const field = (label, key, type = 'text', placeholder = '') => (
+    <div>
+      <label className="form-label">{label}</label>
+      <input
+        type={type}
+        value={formData[key]}
+        onChange={e => setFormData({ ...formData, [key]: e.target.value })}
+        placeholder={placeholder}
+        className="form-input"
+      />
+    </div>
+  );
+
+  const sel = (label, key, opts) => (
+    <div>
+      <label className="form-label">{label}</label>
+      <select
+        value={formData[key]}
+        onChange={e => setFormData({ ...formData, [key]: e.target.value })}
+        className="form-select"
+      >
+        {opts.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
+      </select>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-white flex relative overflow-hidden">
-      
-      {/* Left side: Runner Hero Photo with Indigo Overlay */}
-      <div className="hidden md:block md:w-1/2 relative bg-neutral-900">
-        <img 
-          src="/runner_hero.png" 
-          alt="Runner sprinting through modern city" 
-          className="absolute inset-0 w-full h-full object-cover opacity-80"
+    <div className="auth-container">
+      {/* Left brand panel */}
+      <div className="auth-hero">
+        <img
+          src="https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2000&auto=format&fit=crop"
+          alt="Marathon event organizers"
+          className="absolute inset-0 w-full h-full object-cover opacity-50"
         />
-        <div className="absolute inset-0 bg-gradient-to-tr from-[#5856D6]/40 to-transparent mix-blend-multiply"></div>
-        <div className="absolute inset-0 bg-black/20"></div>
-        <div className="absolute bottom-12 left-12 right-12 z-10 text-white">
-          <h1 className="text-4xl font-extrabold tracking-tight mb-3">Nexus Marathon</h1>
-          <p className="text-white/90 font-medium text-sm max-w-sm leading-relaxed">
-            Register today and embark on a premium sports tracking journey through the digital city.
-          </p>
+        <div className="absolute inset-0 bg-gradient-to-br from-neutral-900/90 to-neutral-800/70" />
+        <div className="absolute inset-0 flex flex-col justify-between p-12">
+          <div className="text-white font-bold tracking-widest text-sm uppercase">
+            Marathon<span style={{ color: '#818CF8' }}>Nexus</span>
+          </div>
+          <div>
+            <h1 className="text-4xl font-bold text-white mb-3 leading-tight">
+              Join the race.<br />Track every step.
+            </h1>
+            <p className="text-neutral-400 text-sm leading-relaxed max-w-xs">
+              Register as a runner or volunteer and experience marathon management like never before.
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Right side: Pure White Sign Up form */}
-      <div className="w-full md:w-1/2 flex items-center justify-center p-8 md:p-16 overflow-y-auto bg-white">
-        <motion.div 
-          animate={shake ? { x: [-8, 8, -6, 6, -4, 4, 0] } : {}}
-          transition={{ duration: 0.4 }}
-          className="max-w-md w-full"
+      {/* Right form panel */}
+      <div className="auth-panel overflow-y-auto">
+        <motion.div
+          className="w-full max-w-md"
+          animate={shake ? { x: [-6, 6, -4, 4, -2, 2, 0] } : {}}
+          transition={{ duration: 0.35 }}
         >
-          <h2 className="text-3xl font-extrabold mb-2 text-apple-text tracking-tight">
-            Create Account
-          </h2>
-          <p className="text-sm text-apple-subtext mb-8 font-medium">Join the Nexus Marathon community today.</p>
+          <div className="mb-8">
+            <h2 className="auth-title">Create account</h2>
+            <p className="auth-subtitle">Join the MarathonNexus community today.</p>
+          </div>
 
           {error && (
-            <motion.div 
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6 p-4 bg-red-50 border border-red-200 text-red-500 rounded-2xl text-xs font-semibold"
-            >
+            <div className="mb-5 px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
               {error}
-            </motion.div>
+            </div>
           )}
-          
+
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <CustomInput label="Full Name" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} />
-              <CustomInput label="Email Address" type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} />
+            <div className="grid grid-cols-2 gap-4">
+              {field('Full name', 'name', 'text', 'John Doe')}
+              {field('Email address', 'email', 'email', 'you@example.com')}
             </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <CustomInput label="Phone Number" type="tel" value={formData.phone} onChange={e => setFormData({...formData, phone: e.target.value})} />
-              <CustomInput label="Password" type="password" value={formData.password} onChange={e => setFormData({...formData, password: e.target.value})} />
+            <div className="grid grid-cols-2 gap-4">
+              {field('Phone number', 'phone', 'tel', '+1 555 000 0000')}
+              {field('Password', 'password', 'password', '••••••••')}
             </div>
-            
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <CustomSelect 
-                label="Role" 
-                value={formData.role} 
-                onChange={e => setFormData({...formData, role: e.target.value})}
-                options={[
-                  { value: "participant", label: "Participant" },
-                  { value: "volunteer", label: "Volunteer" }
-                ]}
-              />
-              <CustomSelect 
-                label="T-Shirt Size" 
-                value={formData.tshirt_size} 
-                onChange={e => setFormData({...formData, tshirt_size: e.target.value})}
-                options={[
-                  { value: "S", label: "Small" },
-                  { value: "M", label: "Medium" },
-                  { value: "L", label: "Large" },
-                  { value: "XL", label: "X-Large" }
-                ]}
-              />
+            <div className="grid grid-cols-2 gap-4">
+              {sel('Role', 'role', [
+                { v: 'participant', l: 'Participant' },
+                { v: 'volunteer',   l: 'Volunteer' },
+              ])}
+              {sel('T-shirt size', 'tshirt_size', [
+                { v: 'S', l: 'Small' }, { v: 'M', l: 'Medium' },
+                { v: 'L', l: 'Large' }, { v: 'XL', l: 'X-Large' },
+              ])}
             </div>
-            
+
             {formData.role === 'participant' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <CustomSelect 
-                  label="Distance" 
-                  value={formData.distance} 
-                  onChange={e => setFormData({...formData, distance: e.target.value})}
-                  options={[
-                    { value: "5k", label: "5K" },
-                    { value: "10k", label: "10K" },
-                    { value: "21k", label: "Half Marathon" },
-                    { value: "42k", label: "Full Marathon" }
-                  ]}
-                />
-                <CustomInput label="Emergency Contact" value={formData.emergency_contact} onChange={e => setFormData({...formData, emergency_contact: e.target.value})} />
+              <div className="grid grid-cols-2 gap-4">
+                {sel('Distance', 'distance', [
+                  { v: '5k',  l: '5K' },
+                  { v: '10k', l: '10K' },
+                  { v: '21k', l: 'Half Marathon' },
+                  { v: '42k', l: 'Full Marathon' },
+                ])}
+                {field('Emergency contact', 'emergency_contact', 'text', '+1 555 999 9999')}
               </div>
             )}
-            
-            <motion.button 
-              whileHover={{ scale: 1.02, y: -1 }}
-              whileTap={{ scale: 0.97, y: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 17 }}
-              disabled={loading} 
-              type="submit" 
-              className="w-full mt-6 bg-primary text-white font-semibold py-4 rounded-2xl shadow-apple-glow hover:bg-[#6E6CD9] transition-colors duration-200 cursor-pointer disabled:opacity-50"
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full justify-center py-2.5 mt-2"
             >
-              {loading ? 'Processing...' : 'Complete Registration'}
-            </motion.button>
-          </form>
-          
-          <div className="mt-8 text-center text-xs text-apple-subtext font-semibold">
-            Already have an account?{' '}
-            <button onClick={() => navigate('/login')} className="text-primary font-bold hover:underline bg-transparent border-0 cursor-pointer">
-              Log In
+              {loading ? 'Creating account…' : 'Create account'}
             </button>
-          </div>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-neutral-500">
+            Already have an account?{' '}
+            <button
+              onClick={() => navigate('/login')}
+              className="text-brand-600 font-semibold hover:text-brand-700 bg-transparent border-0 cursor-pointer"
+            >
+              Sign in
+            </button>
+          </p>
         </motion.div>
       </div>
     </div>

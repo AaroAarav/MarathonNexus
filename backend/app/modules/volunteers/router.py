@@ -2,6 +2,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
+from sqlalchemy.orm import selectinload
 from app.database import get_db
 from app.models import User, Registration, StatusHistory, StatusEnum, RoleEnum
 from app.modules.auth.dependencies import require_role
@@ -59,12 +60,22 @@ from app.modules.organizer.schemas import TaskResponse, TaskUpdate
 @router.get("/tasks", response_model=list[TaskResponse])
 async def get_volunteer_tasks(current_user: User = Depends(require_role([RoleEnum.volunteer, RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
     # Return tasks assigned to the current volunteer's email
-    result = await db.execute(select(Task).where(Task.assignee == current_user.email))
-    return result.scalars().all()
+    result = await db.execute(select(Task).options(selectinload(Task.assignee)).where(Task.assignee_id == current_user.id))
+    tasks = result.scalars().all()
+    return [
+        TaskResponse(
+            id=t.id,
+            title=t.title,
+            category=t.category,
+            assignee=t.assignee.email if t.assignee else None,
+            status=t.status,
+            deadline=t.deadline
+        ) for t in tasks
+    ]
 
 @router.patch("/tasks/{id}", response_model=TaskResponse)
 async def update_volunteer_task(id: int, req: TaskUpdate, current_user: User = Depends(require_role([RoleEnum.volunteer, RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Task).where(Task.id == id, Task.assignee == current_user.email))
+    result = await db.execute(select(Task).options(selectinload(Task.assignee)).where(Task.id == id, Task.assignee_id == current_user.id))
     task = result.scalars().first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found or not assigned to you")
@@ -72,4 +83,11 @@ async def update_volunteer_task(id: int, req: TaskUpdate, current_user: User = D
     task.status = req.status
     await db.commit()
     await db.refresh(task)
-    return task
+    return TaskResponse(
+        id=task.id,
+        title=task.title,
+        category=task.category,
+        assignee=task.assignee.email if task.assignee else None,
+        status=task.status,
+        deadline=task.deadline
+    )

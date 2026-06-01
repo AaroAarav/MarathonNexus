@@ -86,6 +86,30 @@ def generate_certificate_task(registration_id: int, name: str, bib: str, distanc
             os.remove(qr_path)
 
 @celery_app.task
+def generate_volunteer_certificate_task(user_id: int, name: str):
+    from jinja2 import Environment, FileSystemLoader
+    
+    logger.info(f"Generating Volunteer PDF Certificate for User ID {user_id}")
+    
+    cert_dir = "/app/certificates"
+    os.makedirs(cert_dir, exist_ok=True)
+    file_path = os.path.join(cert_dir, f"volunteer_{user_id}.pdf")
+    
+    template_dir = os.path.join(os.path.dirname(__file__), "..", "..", "templates")
+    template_dir = os.path.abspath(template_dir)
+    env = Environment(loader=FileSystemLoader(template_dir))
+    template = env.get_template("volunteer_certificate_template.html")
+    
+    html_out = template.render(
+        user_id=user_id,
+        volunteer_name=name.upper(),
+    )
+    
+    HTML(string=html_out, base_url="/").write_pdf(file_path)
+    logger.info(f"Volunteer PDF generated via WeasyPrint at {file_path}")
+    return {"status": "success", "file": file_path}
+
+@celery_app.task
 def process_csv_task(csv_content: str, actor_id: int):
     logger.info("Starting background Celery CSV processing task...")
     

@@ -44,6 +44,10 @@ _STAGE_CONFIG = {
         "stage_5_certified.html",
         "🏅 Congratulations — Your Finisher Certificate is Ready!",
     ),
+    "volunteer_registered": (
+        "volunteer_welcome.html",
+        "🙌 Welcome to the Volunteer Team!",
+    ),
 }
 
 
@@ -53,16 +57,34 @@ def _render_template(template_file: str, context: dict) -> str:
     return template.render(**context)
 
 
-def _send_smtp(to_email: str, subject: str, html_content: str, plain_text: str = ""):
+def _send_smtp(to_email: str, subject: str, html_content: str, plain_text: str = "", attachment_path: str = None):
     """Send an email via SMTP (Mailhog in dev, real SMTP in prod)."""
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = settings.smtp_from
-    msg["To"] = to_email
+    if attachment_path and os.path.exists(attachment_path):
+        msg = MIMEMultipart("mixed")
+        msg["Subject"] = subject
+        msg["From"] = settings.smtp_from
+        msg["To"] = to_email
 
-    fallback = plain_text or f"{subject}\n\nVisit {settings.app_base_url}/status to track your progress."
-    msg.attach(MIMEText(fallback, "plain"))
-    msg.attach(MIMEText(html_content, "html"))
+        alt_part = MIMEMultipart("alternative")
+        fallback = plain_text or f"{subject}\n\nVisit {settings.app_base_url}/status to track your progress."
+        alt_part.attach(MIMEText(fallback, "plain"))
+        alt_part.attach(MIMEText(html_content, "html"))
+        msg.attach(alt_part)
+
+        from email.mime.application import MIMEApplication
+        with open(attachment_path, "rb") as f:
+            attach_part = MIMEApplication(f.read(), Name=os.path.basename(attachment_path))
+        attach_part['Content-Disposition'] = f'attachment; filename="{os.path.basename(attachment_path)}"'
+        msg.attach(attach_part)
+    else:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = subject
+        msg["From"] = settings.smtp_from
+        msg["To"] = to_email
+
+        fallback = plain_text or f"{subject}\n\nVisit {settings.app_base_url}/status to track your progress."
+        msg.attach(MIMEText(fallback, "plain"))
+        msg.attach(MIMEText(html_content, "html"))
 
     with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as server:
         if settings.smtp_user and settings.smtp_pass:
@@ -98,14 +120,24 @@ def send_lifecycle_email(self, email: str, stage: str, context: dict):
     # Build subject (some subjects embed context variables like bib_number)
     subject = subject_template.format(**context)
 
-    # Compute download URL for certified stage
-    if stage == "certified" and "download_url" not in context:
+    # Compute download URL and handle attachment for certified stage
+    attachment_path = None
+    if stage == "certified":
         reg_id = context.get("registration_id", "")
-        context["download_url"] = f"{settings.app_base_url}/api/v1/certificates/{reg_id}/download"
+        if "download_url" not in context:
+            context["download_url"] = f"{settings.app_base_url}/api/v1/certificates/{reg_id}/download"
+        
+        # Check if the certificate PDF exists
+        cert_path = f"/app/certificates/{reg_id}.pdf"
+        if os.path.exists(cert_path):
+            attachment_path = cert_path
+        else:
+            logger.warning(f"[EMAIL] Certificate for {reg_id} not ready yet, retrying...")
+            raise self.retry(exc=Exception("Certificate PDF not yet generated"))
 
     try:
         html_content = _render_template(template_file, context)
-        _send_smtp(email, subject, html_content)
+        _send_smtp(email, subject, html_content, attachment_path=attachment_path)
         logger.info(f"[EMAIL SENT] stage={stage!r} to={email!r} subject={subject!r}")
         return {"status": "sent", "email": email, "stage": stage}
 

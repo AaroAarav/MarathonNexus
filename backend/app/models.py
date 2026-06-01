@@ -26,6 +26,7 @@ class User(Base):
     phone = Column(String, nullable=True)
     hashed_password = Column(String, nullable=False)
     role = Column(SAEnum(RoleEnum), nullable=False)
+    is_certified = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 class Event(Base):

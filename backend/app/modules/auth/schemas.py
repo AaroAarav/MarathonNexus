@@ -27,6 +27,7 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: RoleEnum
+    is_certified: bool
 
     class Config:
         from_attributes = True

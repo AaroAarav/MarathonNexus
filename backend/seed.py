@@ -45,13 +45,15 @@ async def seed():
         for i in range(4, 14):
             volunteers_data.append((f"Extra Vol {i}", f"vol{i}@marathon.local", "volunteer123"))
         
-        volunteer_emails = []
+        volunteer_ids = {}
         for name, email, pwd in volunteers_data:
             result = await session.execute(select(User).where(User.email == email))
-            if not result.scalars().first():
+            vol = result.scalars().first()
+            if not vol:
                 vol = User(name=name, email=email, phone="1111111111", hashed_password=get_password_hash(pwd), role=RoleEnum.volunteer)
                 session.add(vol)
-            volunteer_emails.append(email)
+                await session.flush()
+            volunteer_ids[email] = vol.id
 
         # Seed Participants
         runners_data = [
@@ -88,14 +90,14 @@ async def seed():
         task_titles = ["Distribute T-Shirts at Booth A", "Set up finish line barriers", "Guide runners to start line", "Hand out water cups at 5k", "Manage VIP lounge", "Check-in participants", "Distribute medals"]
         categories = ["Logistics", "T-Shirt", "BIB", "Sponsors", "Volunteers"]
         
-        for email in volunteer_emails:
-            result = await session.execute(select(Task).where(Task.assignee == email))
+        for email, vid in volunteer_ids.items():
+            result = await session.execute(select(Task).where(Task.assignee_id == vid))
             tasks = result.scalars().all()
             if not tasks:
                 # Assign 1 to 3 random tasks to each volunteer
                 num_tasks = random.randint(1, 3)
                 for _ in range(num_tasks):
-                    session.add(Task(title=random.choice(task_titles), category=random.choice(categories), assignee=email, status="To Do"))
+                    session.add(Task(title=random.choice(task_titles), category=random.choice(categories), assignee_id=vid, status="To Do"))
 
         await session.commit()
         print("Seeding complete.")
