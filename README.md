@@ -45,8 +45,8 @@ The whole stack is reverse-proxied through Nginx on port `8080`.
 ## Default Credentials
 
 You can log in to test different roles (as populated by the seed script):
-- **Admin/Organizer**: `admin@marathon.local` / `admin123`
-- **Participant/Runner**: `runner@marathon.local` / `runner123`
+- **Admin/Organizer**: `admin@marathon.local` / `admin123` 
+- **Participant/Runner**: `runner@marathon.local` / `runner123` (same pass for other sample accounts)
 - **Volunteer**: `volunteer@marathon.local` (or `vol4@marathon.local`, up to 13) / `volunteer123`
 
 ## Development Notes
