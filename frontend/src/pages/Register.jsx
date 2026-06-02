@@ -7,7 +7,8 @@ export default function Register() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', password: '', role: 'participant',
-    distance: '5k', tshirt_size: 'M', emergency_contact: ''
+    distance: '5k', tshirt_size: 'M', emergency_contact: '',
+    domains: []
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -64,6 +65,15 @@ export default function Register() {
       </select>
     </div>
   );
+
+  const toggleDomain = (domain) => {
+    setFormData(prev => ({
+      ...prev,
+      domains: prev.domains.includes(domain)
+        ? prev.domains.filter(d => d !== domain)
+        : [...prev.domains, domain]
+    }));
+  };
 
   return (
     <div className="auth-container">
@@ -137,6 +147,25 @@ export default function Register() {
                   { v: '42k', l: 'Full Marathon' },
                 ])}
                 {field('Emergency contact', 'emergency_contact', 'text', '+1 555 999 9999')}
+              </div>
+            )}
+
+            {formData.role === 'volunteer' && (
+              <div className="mt-4">
+                <label className="form-label mb-2">Preferred Domains</label>
+                <div className="grid grid-cols-2 gap-2">
+                  {['Logistics', 'Medical', 'Water Station', 'Route Management', 'BIB Distribution'].map(domain => (
+                    <label key={domain} className="flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={formData.domains.includes(domain)}
+                        onChange={() => toggleDomain(domain)}
+                        className="rounded border-neutral-300 text-brand-600 focus:ring-brand-500"
+                      />
+                      {domain}
+                    </label>
+                  ))}
+                </div>
               </div>
             )}
 

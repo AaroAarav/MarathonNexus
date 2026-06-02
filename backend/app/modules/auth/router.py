@@ -23,7 +23,8 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         email=user_in.email,
         phone=user_in.phone,
         role=user_in.role,
-        hashed_password=get_password_hash(user_in.password)
+        hashed_password=get_password_hash(user_in.password),
+        domains=user_in.domains if user_in.role == RoleEnum.volunteer else None
     )
     db.add(user)
     await db.commit()

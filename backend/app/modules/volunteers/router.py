@@ -22,7 +22,7 @@ async def scan_bib(req: ScanRequest, current_user: User = Depends(require_role([
         raise HTTPException(status_code=404, detail="BIB not found")
         
     if registration.status == StatusEnum.bib_collected or registration.status == StatusEnum.certified:
-        return {"message": "BIB verified successfully", "registration_id": registration.id}
+        raise HTTPException(status_code=400, detail="BIB has already been scanned.")
         
     if registration.status != StatusEnum.confirmed:
         raise HTTPException(status_code=400, detail="Cannot collect BIB. Participant not confirmed.")

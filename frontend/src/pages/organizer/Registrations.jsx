@@ -203,6 +203,8 @@ export default function Registrations() {
   const table = useReactTable({ data, columns, getCoreRowModel: getCoreRowModel() });
   const role = user?.role === 'volunteer' ? 'volunteer' : 'organizer';
 
+
+
   return (
     <div className="app-shell">
       <AppSidebar role={role} />

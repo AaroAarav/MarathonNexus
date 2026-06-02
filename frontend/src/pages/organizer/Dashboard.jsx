@@ -33,6 +33,8 @@ const STATUS_META = {
 
 export default function Dashboard() {
   const [stats, setStats] = useState({ registered: 0, approved: 0, confirmed: 0, bib_collected: 0, certified: 0 });
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [distanceFilter, setDistanceFilter] = useState('');
 
   const fetchData = async () => {
     try {
@@ -40,6 +42,9 @@ export default function Dashboard() {
       const counts = { registered: 0, approved: 0, confirmed: 0, bib_collected: 0, certified: 0 };
       res.data.forEach(r => { if (counts[r.status] !== undefined) counts[r.status]++; });
       setStats(counts);
+      
+      const lbRes = await api.get(`/organizer/leaderboard${distanceFilter ? `?distance=${distanceFilter}` : ''}`);
+      setLeaderboard(lbRes.data);
     } catch (err) { console.error(err); }
   };
 
@@ -50,7 +55,7 @@ export default function Dashboard() {
     const ws = new WebSocket(`${protocol}://${window.location.host}/api/v1/ws/dashboard?token=${token}`);
     ws.onmessage = () => fetchData();
     return () => ws.close();
-  }, []);
+  }, [distanceFilter]);
 
   const total = Object.values(stats).reduce((a, b) => a + b, 0);
 
@@ -127,6 +132,86 @@ export default function Dashboard() {
                 className="hidden"
               />
             </label>
+          </div>
+
+          {/* Leaderboard Section */}
+          <div className="card mt-8 overflow-hidden">
+            <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-semibold text-neutral-900">Finishers Leaderboard</h3>
+                <p className="text-xs text-neutral-500 mt-0.5">Top finishers ranked by finish time.</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <select 
+                  className="form-select text-xs py-1.5 min-w-[100px]"
+                  value={distanceFilter}
+                  onChange={(e) => setDistanceFilter(e.target.value)}
+                >
+                  <option value="">All Distances</option>
+                  <option value="5k">5K</option>
+                  <option value="10k">10K</option>
+                  <option value="21k">Half Marathon (21K)</option>
+                  <option value="42k">Full Marathon (42K)</option>
+                </select>
+                <a 
+                  href={`/api/v1/organizer/leaderboard/export${distanceFilter ? `?distance=${distanceFilter}` : ''}`} 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="btn-secondary text-xs py-1.5"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                  </svg>
+                  Export CSV
+                </a>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="data-table w-full">
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-neutral-50">
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-neutral-500 uppercase tracking-wider w-16">Rank</th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Runner</th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">BIB</th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Distance</th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Finish Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {leaderboard.length > 0 ? (
+                    leaderboard.map((r, idx) => (
+                      <tr key={r.id} className="hover:bg-neutral-50/50 transition-colors">
+                        <td className="py-3 px-5">
+                          <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                            idx === 0 ? 'bg-amber-100 text-amber-700' :
+                            idx === 1 ? 'bg-neutral-200 text-neutral-700' :
+                            idx === 2 ? 'bg-orange-100 text-orange-700' :
+                            'bg-neutral-50 text-neutral-500'
+                          }`}>
+                            {idx + 1}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5">
+                          <p className="text-sm font-medium text-neutral-900">{r.user_name}</p>
+                          <p className="text-xs text-neutral-500">{r.user_email}</p>
+                        </td>
+                        <td className="py-3 px-5 font-mono font-bold text-brand-600">#{r.bib_number}</td>
+                        <td className="py-3 px-5">
+                          <span className="badge bg-neutral-100 text-neutral-600 border-neutral-200">{r.distance}</span>
+                        </td>
+                        <td className="py-3 px-5 font-mono font-bold text-emerald-600">{r.finish_time}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={5} className="py-12 text-center text-sm text-neutral-400">
+                        No finishers yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

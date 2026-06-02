@@ -12,6 +12,7 @@ class UserCreate(BaseModel):
     distance: str
     tshirt_size: str
     emergency_contact: str
+    domains: Optional[list[str]] = None
 
 class UserLogin(BaseModel):
     email: str
@@ -28,6 +29,8 @@ class UserResponse(BaseModel):
     email: str
     role: RoleEnum
     is_certified: bool
+    is_approved: bool
+    domains: Optional[list[str]] = None
 
     class Config:
         from_attributes = True

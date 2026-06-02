@@ -97,6 +97,8 @@ export default function Timing() {
 
   const role = user?.role === 'volunteer' ? 'volunteer' : 'organizer';
 
+
+
   return (
     <div className="app-shell">
       <AppSidebar role={role} />
@@ -240,7 +242,7 @@ export default function Timing() {
                     <AnimatePresence initial={false}>
                       {recentFinishes.map((runner, idx) => (
                         <motion.tr
-                          key={`${runner.id}-${idx}`}
+                          key={runner.id}
                           initial={{ opacity: 0, y: -8 }}
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0 }}

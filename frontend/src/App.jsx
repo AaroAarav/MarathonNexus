@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import LandingPage from './pages/LandingPage';
 import Register from './pages/Register';
@@ -13,14 +13,22 @@ import OrganizerVolunteers from './pages/organizer/Volunteers';
 import Scanner from './pages/volunteer/Scanner';
 import VolunteerTasks from './pages/volunteer/Tasks';
 import Timing from './pages/volunteer/Timing';
+import Pending from './pages/volunteer/Pending';
 import { useStore } from './store';
 
 const queryClient = new QueryClient();
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const user = useStore((state) => state.user);
+  const location = useLocation();
+
   if (!user) return <Navigate to="/login" replace />;
   if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to="/" replace />;
+  
+  if (user.role === 'volunteer' && !user.is_approved && location.pathname !== '/volunteer/pending') {
+    return <Navigate to="/volunteer/pending" replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -45,6 +53,7 @@ function App() {
           <Route path="/organizer/volunteers" element={<ProtectedRoute allowedRoles={['organizer']}><OrganizerVolunteers /></ProtectedRoute>} />
           
           <Route path="/volunteer" element={<Navigate to="/volunteer/tasks" replace />} />
+          <Route path="/volunteer/pending" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><Pending /></ProtectedRoute>} />
           <Route path="/volunteer/scanner" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><Scanner /></ProtectedRoute>} />
           <Route path="/volunteer/tasks" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><VolunteerTasks /></ProtectedRoute>} />
           <Route path="/volunteer/registrations" element={<ProtectedRoute allowedRoles={['volunteer', 'organizer']}><OrganizerRegistrations /></ProtectedRoute>} />

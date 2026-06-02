@@ -13,6 +13,7 @@ const CATEGORY_COLORS = {
 
 export default function Volunteers() {
   const [volunteers, setVolunteers] = useState([]);
+  const [activeTab, setActiveTab] = useState('approved');
   const [taskInputs, setTaskInputs] = useState({});
   const [assigning, setAssigning] = useState({});
   const [success, setSuccess] = useState({});
@@ -33,6 +34,22 @@ export default function Volunteers() {
     } catch (err) { console.error(err); }
   };
 
+  const handleApprove = async (id) => {
+    try {
+      await api.patch(`/organizer/volunteers/${id}/approve`);
+      fetchVolunteers();
+    } catch (err) { console.error(err); }
+  };
+
+  const handleCertifyAll = async () => {
+    if (!window.confirm('Are you sure you want to certify all uncertified volunteers?')) return;
+    try {
+      await api.patch('/organizer/volunteers/certify-all');
+      fetchVolunteers();
+      window.alert('Successfully certified all volunteers.');
+    } catch (err) { console.error(err); }
+  };
+
   const handleAssign = async (e, volunteerEmail, volunteerId) => {
     e.preventDefault();
     const input = taskInputs[volunteerId] || { title: '', category: 'Logistics' };
@@ -47,6 +64,7 @@ export default function Volunteers() {
       });
       setTaskInputs(p => ({ ...p, [volunteerId]: { title: '', category: 'Logistics' } }));
       setSuccess(p => ({ ...p, [volunteerId]: true }));
+      window.alert('Assigned task to volunteer');
       setTimeout(() => setSuccess(p => ({ ...p, [volunteerId]: false })), 3000);
     } catch (err) { console.error(err); }
     finally { setAssigning(p => ({ ...p, [volunteerId]: false })); }
@@ -56,18 +74,55 @@ export default function Volunteers() {
     setTaskInputs(p => ({ ...p, [id]: { ...(p[id] || { title: '', category: 'Logistics' }), [field]: value } }));
   };
 
+  const displayedVolunteers = volunteers.filter(v => 
+    activeTab === 'approved' ? v.is_approved : !v.is_approved
+  );
+
   return (
     <div className="app-shell">
       <AppSidebar role="organizer" />
       <div className="page-content">
-        <div className="page-header">
-          <h1 className="page-title">Volunteers</h1>
-          <p className="page-subtitle">{volunteers.length} registered volunteers</p>
+        <div className="page-header flex justify-between items-end">
+          <div>
+            <h1 className="page-title">Volunteers</h1>
+            <p className="page-subtitle">{volunteers.length} registered volunteers</p>
+          </div>
+          <button onClick={handleCertifyAll} className="btn-secondary text-xs py-1.5">
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Certify All
+          </button>
         </div>
 
         <div className="page-body">
+          {/* Tabs */}
+          <div className="flex border-b border-neutral-200 mb-6 gap-6">
+            <button
+              className={`pb-2 text-sm font-medium transition-colors border-b-2 ${
+                activeTab === 'approved' ? 'border-brand-600 text-brand-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'
+              }`}
+              onClick={() => setActiveTab('approved')}
+            >
+              Approved Volunteers
+            </button>
+            <button
+              className={`pb-2 text-sm font-medium transition-colors border-b-2 flex items-center gap-2 ${
+                activeTab === 'pending' ? 'border-brand-600 text-brand-600' : 'border-transparent text-neutral-500 hover:text-neutral-700'
+              }`}
+              onClick={() => setActiveTab('pending')}
+            >
+              Pending Approval
+              {volunteers.filter(v => !v.is_approved).length > 0 && (
+                <span className="bg-amber-100 text-amber-700 py-0.5 px-2 rounded-full text-[10px]">
+                  {volunteers.filter(v => !v.is_approved).length}
+                </span>
+              )}
+            </button>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {volunteers.map(v => (
+            {displayedVolunteers.map(v => (
               <motion.div
                 key={v.id}
                 initial={{ opacity: 0, y: 8 }}
@@ -80,63 +135,91 @@ export default function Volunteers() {
                     {v.name.charAt(0)}
                   </div>
                   <div className="min-w-0 pr-20">
-                    <p className="text-sm font-semibold text-neutral-900 truncate flex items-center gap-2">
+                    <p className="text-sm font-semibold text-neutral-900 truncate flex flex-wrap items-center gap-2">
                       {v.name}
                       {v.is_certified && (
                         <span title="Certified Volunteer" className="text-emerald-500 bg-emerald-50 px-1.5 py-0.5 rounded text-[10px] tracking-wide border border-emerald-100">CERTIFIED</span>
                       )}
+                      {v.is_approved && (
+                        <span title="Approved" className="text-blue-500 bg-blue-50 px-1.5 py-0.5 rounded text-[10px] tracking-wide border border-blue-100">APPROVED</span>
+                      )}
                     </p>
                     <p className="text-xs text-neutral-500 truncate">{v.email}</p>
+                    {v.domains && v.domains.length > 0 && (
+                      <p className="text-xs text-neutral-400 mt-1 truncate">
+                        Domains: {v.domains.join(', ')}
+                      </p>
+                    )}
                   </div>
                   
-                  {!v.is_certified && (
-                    <button 
-                      onClick={() => handleCertify(v.id)}
-                      className="absolute right-0 top-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded transition-colors"
-                    >
-                      CERTIFY
-                    </button>
-                  )}
+                  <div className="absolute right-0 top-1 flex flex-col gap-1">
+                    {!v.is_certified && (
+                      <button 
+                        onClick={() => handleCertify(v.id)}
+                        className="text-[10px] font-bold text-emerald-600 bg-emerald-50 hover:bg-emerald-100 px-2 py-1 rounded transition-colors"
+                      >
+                        CERTIFY
+                      </button>
+                    )}
+                    {!v.is_approved && (
+                      <button 
+                        onClick={() => handleApprove(v.id)}
+                        className="text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-1 rounded transition-colors"
+                      >
+                        APPROVE
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Quick assign form */}
                 <p className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider mb-2">Assign Task</p>
-                <form onSubmit={(e) => handleAssign(e, v.email, v.id)} className="space-y-2 mt-auto">
-                  <input
-                    type="text"
-                    placeholder="Task title…"
-                    className="form-input text-xs py-2"
-                    value={taskInputs[v.id]?.title || ''}
-                    onChange={(e) => updateInput(v.id, 'title', e.target.value)}
-                  />
-                  <div className="flex gap-2">
-                    <select
-                      className="form-select text-xs py-2 flex-1"
-                      value={taskInputs[v.id]?.category || 'Logistics'}
-                      onChange={(e) => updateInput(v.id, 'category', e.target.value)}
-                    >
-                      {['Logistics','Sponsors','T-Shirt','BIB','Volunteers'].map(c => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                    </select>
-                    <button
-                      disabled={assigning[v.id]}
-                      className="btn-primary text-xs py-2 px-4"
-                    >
-                      {assigning[v.id] ? '…' : 'Assign'}
-                    </button>
+                {v.is_approved ? (
+                  <form onSubmit={(e) => handleAssign(e, v.email, v.id)} className="space-y-2 mt-auto">
+                    <input
+                      type="text"
+                      placeholder="Task title…"
+                      className="form-input text-xs py-2"
+                      value={taskInputs[v.id]?.title || ''}
+                      onChange={(e) => updateInput(v.id, 'title', e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <select
+                        className="form-select text-xs py-2 flex-1"
+                        value={taskInputs[v.id]?.category || 'Logistics'}
+                        onChange={(e) => updateInput(v.id, 'category', e.target.value)}
+                      >
+                        {['Logistics','Sponsors','T-Shirt','BIB','Volunteers'].map(c => (
+                          <option key={c} value={c}>{c}</option>
+                        ))}
+                      </select>
+                      <button
+                        disabled={assigning[v.id]}
+                        className="btn-primary text-xs py-2 px-4"
+                      >
+                        {assigning[v.id] ? '…' : 'Assign'}
+                      </button>
+                    </div>
+                    {success[v.id] && (
+                      <p className="text-xs text-emerald-600 font-medium text-center">Task assigned successfully.</p>
+                    )}
+                  </form>
+                ) : (
+                  <div className="mt-auto p-3 bg-neutral-50 rounded border border-neutral-100 text-center">
+                    <p className="text-xs text-neutral-500">Approve volunteer to assign tasks.</p>
                   </div>
-                  {success[v.id] && (
-                    <p className="text-xs text-emerald-600 font-medium text-center">Task assigned successfully.</p>
-                  )}
-                </form>
+                )}
               </motion.div>
             ))}
 
-            {volunteers.length === 0 && (
+            {displayedVolunteers.length === 0 && (
               <div className="col-span-full empty-state">
-                <p className="empty-state-title">No volunteers yet</p>
-                <p className="empty-state-desc">Volunteers will appear here once they register.</p>
+                <p className="empty-state-title">No volunteers found</p>
+                <p className="empty-state-desc">
+                  {activeTab === 'approved' 
+                    ? 'There are no approved volunteers yet.' 
+                    : 'There are no volunteers waiting for approval.'}
+                </p>
               </div>
             )}
           </div>

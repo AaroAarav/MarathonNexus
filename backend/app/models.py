@@ -27,6 +27,8 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(SAEnum(RoleEnum), nullable=False)
     is_certified = Column(Boolean, default=False, nullable=False)
+    is_approved = Column(Boolean, default=False, nullable=False)
+    domains = Column(JSONB, nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
 
 class Event(Base):

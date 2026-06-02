@@ -368,6 +368,28 @@ async def certify_volunteer(id: int, current_user: User = Depends(require_role([
     
     return user
 
+@router.patch("/volunteers/certify-all")
+async def certify_all_volunteers(current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.role == RoleEnum.volunteer, User.is_certified == False))
+    users = result.scalars().all()
+    for user in users:
+        user.is_certified = True
+    await db.commit()
+    return {"message": f"Certified {len(users)} volunteers"}
+
+@router.patch("/volunteers/{id}/approve", response_model=UserResponse)
+async def approve_volunteer(id: int, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.id == id, User.role == RoleEnum.volunteer))
+    user = result.scalars().first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Volunteer not found")
+        
+    user.is_approved = True
+    await db.commit()
+    await db.refresh(user)
+    
+    return user
+
 @router.post("/tasks", response_model=TaskResponse)
 async def create_task(req: TaskCreate, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
     assignee_id = None
@@ -453,3 +475,75 @@ async def send_broadcast(req: BroadcastRequest, current_user: User = Depends(req
             sent += 1
             
     return {"message": f"Broadcast dispatched to {sent} recipients."}
+
+from fastapi.responses import StreamingResponse
+from io import StringIO
+
+@router.get("/leaderboard", response_model=list[RegistrationResponseWithUser])
+async def get_leaderboard(distance: str = None, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
+    query = (
+        select(Registration)
+        .options(selectinload(Registration.user))
+        .where(Registration.status == StatusEnum.certified)
+        .where(Registration.finish_time.isnot(None))
+    )
+    if distance:
+        query = query.where(Registration.distance == distance)
+        
+    query = query.order_by(Registration.finish_time.asc())
+    
+    result = await db.execute(query)
+    registrations = result.scalars().all()
+    
+    response = []
+    for r in registrations:
+        response.append(RegistrationResponseWithUser(
+            id=r.id,
+            user_id=r.user_id,
+            event_id=r.event_id,
+            distance=r.distance,
+            tshirt_size=r.tshirt_size,
+            emergency_contact=r.emergency_contact,
+            status=r.status,
+            bib_number=r.bib_number,
+            finish_time=format_duration(r.finish_time),
+            created_at=r.created_at,
+            user_name=r.user.name if r.user else None,
+            user_email=r.user.email if r.user else None
+        ))
+    return response
+
+@router.get("/leaderboard/export")
+async def export_leaderboard(distance: str = None, current_user: User = Depends(require_role([RoleEnum.organizer])), db: AsyncSession = Depends(get_db)):
+    query = (
+        select(Registration)
+        .options(selectinload(Registration.user))
+        .where(Registration.status == StatusEnum.certified)
+        .where(Registration.finish_time.isnot(None))
+    )
+    if distance:
+        query = query.where(Registration.distance == distance)
+        
+    query = query.order_by(Registration.finish_time.asc())
+    
+    result = await db.execute(query)
+    registrations = result.scalars().all()
+    
+    output = StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Rank", "BIB", "Name", "Email", "Distance", "Finish Time"])
+    
+    for idx, r in enumerate(registrations, start=1):
+        writer.writerow([
+            idx,
+            r.bib_number,
+            r.user.name if r.user else "",
+            r.user.email if r.user else "",
+            r.distance,
+            format_duration(r.finish_time)
+        ])
+        
+    output.seek(0)
+    response = StreamingResponse(iter([output.getvalue()]), media_type="text/csv")
+    response.headers["Content-Disposition"] = "attachment; filename=leaderboard.csv"
+    return response
